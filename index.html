@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Embedding Analogy Explorer</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --panel: #131722;
+      --panel-2: #191f2d;
+      --text: #e7edf7;
+      --muted: #9eabc4;
+      --accent: #8ab4ff;
+      --accent-2: #a7f3d0;
+      --line: #2b3447;
+      --danger: #ff8e8e;
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Inter", "Pretendard", "Noto Sans KR", system-ui, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(138,180,255,0.12), transparent 26%),
+        radial-gradient(circle at bottom right, rgba(167,243,208,0.08), transparent 24%),
+        var(--bg);
+      min-height: 100vh;
+    }
+
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 28px 20px 50px;
+    }
+
+    .hero {
+      margin-bottom: 22px;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      padding: 6px 12px;
+      border: 1px solid rgba(138,180,255,0.25);
+      border-radius: 999px;
+      color: var(--accent);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      background: rgba(138,180,255,0.06);
+    }
+
+    h1 {
+      margin: 14px 0 10px;
+      font-size: clamp(30px, 5vw, 48px);
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+    }
+
+    .sub {
+      max-width: 760px;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.7;
+      margin: 0;
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .screen {
+      display: none;
+      padding: 26px;
+      min-height: 560px;
+    }
+
+    .screen.active { display: block; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 24px;
+    }
+
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+      .screen { padding: 18px; }
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 18px;
+    }
+
+    .panel h2, .panel h3 {
+      margin: 0 0 12px;
+      font-size: 18px;
+    }
+
+    .label {
+      display: block;
+      margin-bottom: 8px;
+      color: #cdd8ea;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 680px) {
+      .row { grid-template-columns: 1fr; }
+    }
+
+    input, textarea {
+      width: 100%;
+      border: 1px solid #31405a;
+      background: var(--panel-2);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 13px 14px;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.18s ease, transform 0.18s ease;
+    }
+
+    input:focus, textarea:focus {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    textarea {
+      min-height: 110px;
+      resize: vertical;
+      line-height: 1.55;
+    }
+
+    .hint {
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    button {
+      appearance: none;
+      border: none;
+      border-radius: 14px;
+      padding: 13px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.18s ease, opacity 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #c084fc);
+      color: #08111f;
+      box-shadow: 0 8px 20px rgba(138,180,255,0.22);
+    }
+
+    .btn-secondary {
+      background: #202838;
+      color: var(--text);
+      border: 1px solid #33425b;
+    }
+
+    .status {
+      margin-top: 18px;
+      padding: 14px 16px;
+      background: rgba(138,180,255,0.08);
+      border: 1px solid rgba(138,180,255,0.18);
+      border-radius: 16px;
+      color: #d5e4ff;
+      line-height: 1.6;
+      font-size: 14px;
+    }
+
+    .status.error {
+      background: rgba(255,142,142,0.08);
+      border-color: rgba(255,142,142,0.18);
+      color: #ffd0d0;
+    }
+
+    .formula {
+      margin: 12px 0 18px;
+      padding: 18px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #121a28, #101521);
+      border: 1px solid var(--line);
+      font-size: clamp(20px, 4vw, 30px);
+      letter-spacing: -0.02em;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(167,243,208,0.08);
+      color: var(--accent-2);
+      border: 1px solid rgba(167,243,208,0.15);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 13px;
+      margin-bottom: 10px;
+    }
+
+    .top-box {
+      background: linear-gradient(180deg, rgba(138,180,255,0.12), rgba(138,180,255,0.05));
+      border: 1px solid rgba(138,180,255,0.2);
+      border-radius: 20px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .top-title { font-size: 15px; color: var(--muted); margin-bottom: 8px; }
+    .top-value { font-size: clamp(24px, 4vw, 34px); font-weight: 800; }
+
+    .score-list {
+      display: grid;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .score-item {
+      background: #111825;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .score-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 9px;
+      font-weight: 700;
+    }
+
+    .bar {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #20293a;
+    }
+
+    .fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #8ab4ff, #a7f3d0);
+      width: 0%;
+    }
+
+    .analysis-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-top: 18px;
+    }
+
+    @media (max-width: 680px) {
+      .analysis-grid { grid-template-columns: 1fr; }
+    }
+
+    .mini {
+      background: #111825;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .mini .k {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    .mini .v {
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+
+    .footnote {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .loading-ring {
+      width: 18px;
+      height: 18px;
+      border: 2px solid rgba(255,255,255,0.2);
+      border-top-color: white;
+      border-radius: 50%;
+      display: inline-block;
+      vertical-align: middle;
+      animation: spin 0.9s linear infinite;
+      margin-right: 8px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <span class="eyebrow">Embedding Analogy Demo</span>
+      <h1>단어 유추를 직접 실험해보는<br>임베딩 탐색 페이지</h1>
+      <p class="sub">
+        A - B + C 연산으로 만들어진 벡터가 어떤 후보 단어와 가장 가까운지 확인합니다.
+        입력 화면, 결과 화면, 분석 화면을 분리해서 한 번에 다 보이지 않도록 구성했습니다.
+      </p>
+    </div>
+
+    <div class="card">
+      <section class="screen active" id="screen-input">
+        <div class="grid">
+          <div class="panel">
+            <h2>입력</h2>
+            <div class="row">
+              <div>
+                <label class="label" for="wordA">word_a</label>
+                <input id="wordA" value="Paris" />
+              </div>
+              <div>
+                <label class="label" for="wordB">word_b</label>
+                <input id="wordB" value="France" />
+              </div>
+              <div>
+                <label class="label" for="wordC">word_c</label>
+                <input id="wordC" value="Italy" />
+              </div>
+            </div>
+
+            <div>
+              <label class="label" for="candidates">후보 단어 목록</label>
+              <textarea id="candidates">Paris, France, Italy, Rome, Berlin, Germany, Spain, Madrid, London, England, Europe, city, capital, language</textarea>
+              <div class="hint">쉼표로 구분해서 입력하세요. 결과 정확도는 후보 목록 구성에 크게 영향을 받습니다.</div>
+            </div>
+
+            <div class="actions">
+              <button class="btn-primary" id="runBtn">분석 시작</button>
+              <button class="btn-secondary" id="presetBtn">예시 복원</button>
+            </div>
+            <div class="status" id="status">브라우저에서 임베딩 모델을 불러와 실행합니다. 첫 실행은 조금 더 걸릴 수 있습니다.</div>
+          </div>
+
+          <div class="panel">
+            <h3>이 페이지에서 보이는 것</h3>
+            <div class="hint" style="font-size:14px; color:#c8d3e7; margin-top:0;">
+              • 결과 화면에서 유사도 순위 확인<br>
+              • 상위 2개 후보 자동 선택<br>
+              • 분석 화면에서 간단한 해석 제공<br>
+              • 화면 전환 버튼으로 단계별 확인
+            </div>
+            <div class="footnote" style="margin-top:18px;">
+              참고: 원래 파이썬 코드의 <code>sentence_transformers</code> 대신, 이 HTML은 브라우저에서 동작하는 임베딩 모델을 사용합니다. 역할은 같지만 모델이 완전히 동일하지는 않을 수 있습니다.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-result">
+        <div class="chip">결과 화면</div>
+        <div class="formula" id="formulaView">Paris - France + Italy ≈ ?</div>
+
+        <div class="top-box">
+          <div class="top-title">가장 비슷한 후보</div>
+          <div class="top-value" id="top1">-</div>
+        </div>
+
+        <div class="panel">
+          <h3>Top 2 자동 선택</h3>
+          <div class="analysis-grid">
+            <div class="mini">
+              <div class="k">1위</div>
+              <div class="v" id="top1Detail">-</div>
+            </div>
+            <div class="mini">
+              <div class="k">2위</div>
+              <div class="v" id="top2Detail">-</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:18px;">
+          <h3>전체 후보 유사도</h3>
+          <div class="score-list" id="scoreList"></div>
+        </div>
+
+        <div class="actions">
+          <button class="btn-secondary" data-go="input">입력으로 돌아가기</button>
+          <button class="btn-primary" data-go="analysis">분석 내용 보기</button>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-analysis">
+        <div class="chip">분석 화면</div>
+        <div class="panel">
+          <h2>분석 요약</h2>
+          <div class="analysis-grid">
+            <div class="mini">
+              <div class="k">질문 형태</div>
+              <div class="v" id="analysisFormula">-</div>
+            </div>
+            <div class="mini">
+              <div class="k">모델의 최종 선택</div>
+              <div class="v" id="analysisBest">-</div>
+            </div>
+            <div class="mini">
+              <div class="k">간단 해석</div>
+              <div class="v" id="analysisText">-</div>
+            </div>
+            <div class="mini">
+              <div class="k">주의할 점</div>
+              <div class="v" id="analysisCaution">-</div>
+            </div>
+          </div>
+          <div class="footnote">
+            이 데모는 엄밀한 사전식 정답 판정보다는, 임베딩 공간에서 의미 관계가 얼마나 비슷하게 나타나는지 보여주는 시각화 예제에 가깝습니다.
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn-secondary" data-go="result">결과 다시 보기</button>
+          <button class="btn-secondary" data-go="input">새로 입력하기</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script type="module">
+    import { pipeline } from 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2';
+
+    const screens = {
+      input: document.getElementById('screen-input'),
+      result: document.getElementById('screen-result'),
+      analysis: document.getElementById('screen-analysis'),
+    };
+
+    const statusEl = document.getElementById('status');
+    const runBtn = document.getElementById('runBtn');
+    const presetBtn = document.getElementById('presetBtn');
+
+    const el = {
+      wordA: document.getElementById('wordA'),
+      wordB: document.getElementById('wordB'),
+      wordC: document.getElementById('wordC'),
+      candidates: document.getElementById('candidates'),
+      formulaView: document.getElementById('formulaView'),
+      top1: document.getElementById('top1'),
+      top1Detail: document.getElementById('top1Detail'),
+      top2Detail: document.getElementById('top2Detail'),
+      scoreList: document.getElementById('scoreList'),
+      analysisFormula: document.getElementById('analysisFormula'),
+      analysisBest: document.getElementById('analysisBest'),
+      analysisText: document.getElementById('analysisText'),
+      analysisCaution: document.getElementById('analysisCaution'),
+    };
+
+    let extractor = null;
+    let lastResult = null;
+
+    function showScreen(name) {
+      Object.values(screens).forEach(s => s.classList.remove('active'));
+      screens[name].classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setStatus(message, isError = false, loading = false) {
+      statusEl.className = isError ? 'status error' : 'status';
+      statusEl.innerHTML = `${loading ? '<span class="loading-ring"></span>' : ''}${message}`;
+    }
+
+    async function getExtractor() {
+      if (!extractor) {
+        setStatus('임베딩 모델을 불러오는 중입니다. 첫 실행에서는 시간이 조금 걸릴 수 있습니다.', false, true);
+        extractor = await pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2');
+      }
+      return extractor;
+    }
+
+    function parseCandidates(text) {
+      return [...new Set(
+        text.split(',')
+          .map(x => x.trim())
+          .filter(Boolean)
+      )];
+    }
+
+    function normalize(vec) {
+      const norm = Math.sqrt(vec.reduce((sum, v) => sum + v * v, 0)) || 1;
+      return vec.map(v => v / norm);
+    }
+
+    function addVec(a, b) { return a.map((v, i) => v + b[i]); }
+    function subVec(a, b) { return a.map((v, i) => v - b[i]); }
+    function dot(a, b) { return a.reduce((sum, v, i) => sum + v * b[i], 0); }
+
+    async function embedText(text) {
+      const model = await getExtractor();
+      const output = await model(text, { pooling: 'mean', normalize: true });
+      return Array.from(output.data);
+    }
+
+    function renderResults(data) {
+      const { wordA, wordB, wordC, ranked } = data;
+      const top1 = ranked[0];
+      const top2 = ranked[1] || { word: '-', score: 0 };
+
+      el.formulaView.textContent = `${wordA} - ${wordB} + ${wordC} ≈ ?`;
+      el.top1.textContent = `${top1.word} (${top1.score.toFixed(4)})`;
+      el.top1Detail.textContent = `${top1.word} · similarity ${top1.score.toFixed(4)}`;
+      el.top2Detail.textContent = `${top2.word} · similarity ${top2.score.toFixed(4)}`;
+
+      el.scoreList.innerHTML = '';
+      const maxScore = ranked[0]?.score ?? 1;
+
+      ranked.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'score-item';
+        const pct = Math.max(2, (item.score / maxScore) * 100);
+        row.innerHTML = `
+          <div class="score-head">
+            <span>#${idx + 1} ${item.word}</span>
+            <span>${item.score.toFixed(4)}</span>
+          </div>
+          <div class="bar"><div class="fill" style="width:${pct}%"></div></div>
+        `;
+        el.scoreList.appendChild(row);
+      });
+
+      const likelyRelation = `${wordA} is to ${wordB} as ${top1.word} is to ${wordC}`;
+      const gap = top1.score - top2.score;
+      let confidenceText = '';
+      if (gap > 0.08) confidenceText = '1위 후보가 2위보다 꽤 앞서 있어 상대적으로 분명한 결과로 볼 수 있습니다.';
+      else if (gap > 0.03) confidenceText = '1위와 2위가 어느 정도 구분되지만, 후보 구성에 따라 바뀔 가능성도 있습니다.';
+      else confidenceText = '1위와 2위 점수 차이가 작아서, 후보 단어를 바꾸면 결과가 달라질 수 있습니다.';
+
+      el.analysisFormula.textContent = `${wordA} - ${wordB} + ${wordC}`;
+      el.analysisBest.textContent = `${top1.word} 가 가장 가까운 후보로 선택되었습니다.`;
+      el.analysisText.textContent = `${likelyRelation}. 이 예시에서는 국가와 수도의 관계를 임베딩 공간에서 어느 정도 포착한 것으로 해석할 수 있습니다. ${confidenceText}`;
+      el.analysisCaution.textContent = '임베딩 유추는 후보 목록, 모델 종류, 단어 하나만 넣었는지 문장으로 넣었는지에 따라 결과가 크게 달라질 수 있습니다.';
+    }
+
+    async function runAnalysis() {
+      const wordA = el.wordA.value.trim();
+      const wordB = el.wordB.value.trim();
+      const wordC = el.wordC.value.trim();
+      const candidates = parseCandidates(el.candidates.value);
+
+      if (!wordA || !wordB || !wordC) {
+        setStatus('word_a, word_b, word_c를 모두 입력해주세요.', true);
+        return;
+      }
+      if (candidates.length < 2) {
+        setStatus('후보 단어는 최소 2개 이상 입력해주세요.', true);
+        return;
+      }
+
+      runBtn.disabled = true;
+      try {
+        setStatus('단어 임베딩을 계산하고 있습니다.', false, true);
+
+        const [embA, embB, embC] = await Promise.all([
+          embedText(wordA), embedText(wordB), embedText(wordC)
+        ]);
+
+        let query = normalize(addVec(subVec(embA, embB), embC));
+
+        const candidateEmbeddings = await Promise.all(candidates.map(c => embedText(c)));
+        const ranked = candidates.map((word, idx) => ({
+          word,
+          score: dot(query, candidateEmbeddings[idx])
+        })).sort((a, b) => b.score - a.score);
+
+        lastResult = { wordA, wordB, wordC, ranked };
+        renderResults(lastResult);
+
+        setStatus('분석이 완료되었습니다. 결과 화면으로 이동합니다.');
+        showScreen('result');
+      } catch (err) {
+        console.error(err);
+        setStatus('실행 중 오류가 발생했습니다. 인터넷 연결 또는 브라우저 호환성을 확인해주세요.', true);
+      } finally {
+        runBtn.disabled = false;
+      }
+    }
+
+    runBtn.addEventListener('click', runAnalysis);
+
+    presetBtn.addEventListener('click', () => {
+      el.wordA.value = 'Paris';
+      el.wordB.value = 'France';
+      el.wordC.value = 'Italy';
+      el.candidates.value = 'Paris, France, Italy, Rome, Berlin, Germany, Spain, Madrid, London, England, Europe, city, capital, language';
+      setStatus('기본 예시로 복원했습니다.');
+    });
+
+    document.querySelectorAll('[data-go]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-go');
+        if ((target === 'result' || target === 'analysis') && !lastResult) {
+          setStatus('먼저 분석을 실행해주세요.', true);
+          showScreen('input');
+          return;
+        }
+        showScreen(target);
+      });
+    });
+  </script>
+</body>
+</html>
